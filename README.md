@@ -1,15 +1,5 @@
 # VIRTUAL LINE SYSTEM
 
-### A Smart Digital Queue Management System
-
-<p align="center">
-  A modern web-based queue management platform that makes waiting smarter, faster, and more convenient.
-</p>
-
-<p align="center">
-  <strong>Less Waiting. Better Management. Smarter Queues.</strong>
-</p>
-
 ---
 
 ## Overview
