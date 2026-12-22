@@ -2,7 +2,6 @@ const API_BASE_URL = (window.VLS_API_BASE_URL || "").replace(/\/$/, "");
 const apiUrl = (path) => `${API_BASE_URL}${path}`;
 
 // ---------- Tab switching ----------
-
 const tabButtons = document.querySelectorAll(".tab-btn");
 const panels = {
   submit: document.getElementById("submit-panel"),
@@ -28,12 +27,10 @@ tabButtons.forEach((btn) => {
 });
 
 // ---------- Submit form ----------
-
 const form = document.getElementById("appointment-form");
 const statusMsg = document.getElementById("submit-status");
 
 // ---------- Reminder message dropdown ----------
-
 const messageTemplate = document.getElementById("message_template");
 const customMessageField = document.getElementById("custom-message-field");
 const customMessageInput = document.getElementById("message_custom");
@@ -48,53 +45,19 @@ function resolveMessage() {
   if (messageTemplate.value === "custom") {
     return customMessageInput.value.trim();
   }
-  return messageTemplate.value; // "" for default, or a preset template string
+  return messageTemplate.value;
 }
 
-// Auto-insert the ":" as the person types digits, e.g. "930" -> "9:30".
-const timeInput = document.getElementById("appointment_time_only");
-timeInput.addEventListener("input", () => {
-  let digits = timeInput.value.replace(/[^0-9]/g, "").slice(0, 4);
-  if (digits.length >= 3) {
-    timeInput.value = `${digits.slice(0, digits.length - 2)}:${digits.slice(-2)}`;
-  } else {
-    timeInput.value = digits;
-  }
-});
-
-// Converts "9:30" + "PM" -> "21:30" (24-hour, what the backend expects).
-function to24Hour(timeStr, ampm) {
-  const [hStr, mStr] = timeStr.split(":");
-  let h = parseInt(hStr, 10);
-  const m = parseInt(mStr, 10);
-
-  if (isNaN(h) || isNaN(m) || h < 1 || h > 12 || m < 0 || m > 59) return null;
-
-  if (ampm === "AM") {
-    if (h === 12) h = 0;
-  } else {
-    if (h !== 12) h += 12;
-  }
-  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-}
-
+// ---------- Form submit ----------
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
 
   const submitBtn = form.querySelector("button[type=submit]");
+  const dateVal = document.getElementById("appointment_date").value;
+  const timeVal = document.getElementById("appointment_time").value;
 
-  const dateVal = document.getElementById("appointment_date").value; // e.g. "2026-07-18"
-  const timeVal12 = timeInput.value.trim(); // e.g. "9:30"
-  const ampm = document.getElementById("appointment_ampm").value; // "AM" | "PM"
-
-  if (!dateVal || !timeVal12) {
+  if (!dateVal || !timeVal) {
     showStatus("Please pick both a date and a time.", "error");
-    return;
-  }
-
-  const time24 = to24Hour(timeVal12, ampm);
-  if (!time24) {
-    showStatus("Please enter a valid time as HH:MM.", "error");
     return;
   }
 
@@ -104,7 +67,7 @@ form.addEventListener("submit", async (e) => {
   const payload = {
     name: document.getElementById("name").value.trim(),
     email: document.getElementById("email").value.trim(),
-    appointment_time: `${dateVal}T${time24}`, // matches the ISO format the backend expects
+    appointment_time: `${dateVal}T${timeVal}`,
     message: resolveMessage(),
     reminder_lead_minutes: document.getElementById("reminder_lead").value,
   };
@@ -137,14 +100,12 @@ function showStatus(text, kind) {
 }
 
 // ---------- List appointments ----------
-
 const listContainer = document.getElementById("list-container");
 const refreshBtn = document.getElementById("refresh-btn");
 
 refreshBtn.addEventListener("click", loadAppointments);
 
 async function loadAppointments() {
-  // Keep the current list on screen while refreshing, so it does not flash.
   if (!listContainer.querySelector(".ticket-row")) {
     listContainer.innerHTML = '<p class="empty-state">Loading…</p>';
   }
@@ -187,7 +148,9 @@ function renderTicket(appt, index) {
         ${time}
         <span class="ticket-status ${statusClass}">${statusText}</span>
       </div>
-      <button class="ticket-delete" type="button" data-id="${escapeHtml(appt.id)}" title="Delete this appointment" aria-label="Delete appointment for ${escapeHtml(appt.name)}">✕</button>
+      <button class="ticket-delete" type="button" data-id="${escapeHtml(appt.id)}" 
+              title="Delete this appointment" 
+              aria-label="Delete appointment for ${escapeHtml(appt.name)}">✕</button>
     </div>
   `;
 }
@@ -210,8 +173,7 @@ function escapeHtml(str) {
   return div.innerHTML;
 }
 
-// ---------- Delete a single appointment ----------
-
+// ---------- Delete single appointment ----------
 listContainer.addEventListener("click", async (e) => {
   const btn = e.target.closest(".ticket-delete");
   if (!btn) return;
@@ -230,8 +192,6 @@ listContainer.addEventListener("click", async (e) => {
     const data = await res.json();
 
     if (data.success) {
-      // Remove just this row instead of a full reload, so the rest of
-      // the list doesn't flash/scroll.
       if (row) row.remove();
       if (!listContainer.querySelector(".ticket-row")) {
         listContainer.innerHTML = '<p class="empty-state">No appointments booked yet.</p>';
@@ -247,7 +207,6 @@ listContainer.addEventListener("click", async (e) => {
 });
 
 // ---------- Clear all appointments ----------
-
 const clearAllBtn = document.getElementById("clear-all-btn");
 
 clearAllBtn.addEventListener("click", async () => {
@@ -271,6 +230,5 @@ clearAllBtn.addEventListener("click", async () => {
   }
 });
 
-// Load the list once on first page load in the background so the tab
-// feels instant when clicked.
+// Load list on page load
 loadAppointments();
